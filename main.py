@@ -143,7 +143,6 @@ async def on_message(message):
         if user_id not in user_hotwords:
             user_hotwords[user_id] = []
         user_hotwords[user_id].append(hotword)
-    content = message.content.lower()
     for user_id, hotwords in user_hotwords.items():
         user = TBotD.get_user(user_id)
         if not user:
@@ -152,7 +151,9 @@ async def on_message(message):
             continue
         found = []
         for hotword in hotwords:
-            if hotword.lower() in content:
+            pattern = r"\b" + re.escape(hotword) + r"\b"
+            flags = re.IGNORECASE
+            if re.search(pattern, message.content, flags=flags) is not None:
                 found.append(hotword)
         if not found:
             continue
