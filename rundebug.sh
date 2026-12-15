@@ -6,4 +6,4 @@ docker container run --rm -it \
       ubuntu bash -c "cd /from ; cp -av . /to"
 
 docker build -t tbotdebug .
-docker run --rm -it -d -v debug-tbotd-db:/tbotd/db tbotdebug
+docker run --rm -it -d -v debug-tbotd-db:/tbotd/db -v "$(pwd)/config.ini:/tbotd/config.ini:ro" tbotdebug

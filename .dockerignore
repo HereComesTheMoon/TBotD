@@ -1,0 +1,10 @@
+.git
+.github
+venv
+__pycache__
+*.pyc
+*.db
+db
+logs
+# Mounted at runtime (see compose.yaml) so the token never ends up in an image.
+config.ini

@@ -18,6 +18,8 @@ if [[ $1 == *db.db ]]
         docker run -v tbotd-db:/db --name helper busybox
         docker cp "$1" helper:/db
         docker rm helper
+        # The bot runs as uid 10001 (see Dockerfile)
+        docker run --rm -v tbotd-db:/db busybox chown -R 10001:10001 /db
     fi
   else
     echo "Not a database file. Needs to be called db.db"

@@ -1,0 +1,24 @@
+services:
+  tbotd:
+    build: .
+    image: tbotd
+    restart: unless-stopped
+    volumes:
+      - ./config.ini:/tbotd/config.ini:ro
+      - tbotd-db:/tbotd/db
+      - tbotd-logs:/tbotd/logs
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  tbotd-db:
+    external: true
+  tbotd-logs:
+    name: tbotd-logs
