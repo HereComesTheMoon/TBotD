@@ -21,6 +21,10 @@ class Yud(commands.Cog):
         )
         self.yud_loop.start()
         self.db = db
+        # In DMs there are no yudminders to slow people down.
+        self.dm_cooldown = commands.CooldownMapping.from_cooldown(
+            1, 10, commands.BucketType.user
+        )
 
     @commands.Cog.listener()
     async def on_message(self, msg: discord.Message):
@@ -167,7 +171,7 @@ class Yud(commands.Cog):
             await user.send(file=yud)
         except discord.errors.Forbidden:
             bl.error_log.error(f"{user} probably has the bot blocked. Sad!")
-        except discord.HHTTPException:
+        except discord.HTTPException:
             bl.error_log.error(f"Dropped a Yud for {user}, irrelevant.")
 
     @commands.command()
@@ -175,6 +179,9 @@ class Yud(commands.Cog):
         """yud"""
         bl.log(self.yud, ctx)
         if isinstance(ctx.channel, discord.channel.DMChannel):
+            if self.dm_cooldown.update_rate_limit(ctx.message):
+                await ctx.message.add_reaction(CATPOUT)
+                return
             yud = await YudImage().get_discord_file()
             await ctx.reply(allowed_mentions=self.ping_priv, file=yud)
             return
@@ -237,6 +244,7 @@ class YudImage:
     im = Image.new("RGB", (200, 200))
     try:
         im = Image.open("./yud.jpeg")
+        im.load()  # Image.open is lazy, and worker threads share this image
     except FileNotFoundError as e:
         if LOAD_YUD:
             print(f"No Yud found error: {e}")
@@ -259,11 +267,13 @@ class YudImage:
             self.quality = int(random.uniform(1, 75))
 
     async def get_discord_file(self):
-        yud = await self.get_image_file()
+        # Resizing and encoding a big Yud takes a while, keep that off the event loop.
+        temp = await asyncio.to_thread(self.encode)
+        return discord.File(temp, filename="yud.jpeg")
+
+    def encode(self) -> BytesIO:
+        yud = YudImage.im.resize((self.width, self.height))
         temp = BytesIO()
         yud.save(temp, format="jpeg", quality=self.quality)
         temp.seek(0)
-        return discord.File(temp, filename="yud.jpeg")
-
-    async def get_image_file(self):
-        return YudImage.im.resize((self.width, self.height))
+        return temp

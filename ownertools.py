@@ -316,10 +316,9 @@ class OwnerTools(commands.Cog, name="Tools"):
     async def logs(self, ctx: commands.Context):
         bl.log(self.logs, ctx)
 
-        with open('./logs/errors.log', 'r') as elog, \
-             open('./logs/discord.log', 'r') as dlog:
-             files = [
-                 discord.File(elog, 'errors.log'),
-                 discord.File(dlog, 'discord.log'),
-             ]
+        # discord.File opens the paths itself, and closes them once they are sent.
+        files = [
+            discord.File("./logs/errors.log"),
+            discord.File("./logs/discord.log"),
+        ]
         await ctx.reply("Posting the log files.", files=files)

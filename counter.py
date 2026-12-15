@@ -26,7 +26,8 @@ class Counter(commands.Cog):
             INSERT INTO suggestions(Suggestion)
             VALUES (?);
             """,
-            ((match,) for match in re.findall(pattern, msg.content)),
+            # Capped, so that a single message can't add hundreds of rows.
+            ((match,) for match in re.findall(pattern, msg.content)[:10]),
         )
         await cur.close()
         await self.db.commit()

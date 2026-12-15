@@ -1,4 +1,5 @@
 import logging
+from logging.handlers import RotatingFileHandler
 from discord.ext import commands
 import timeywimey
 import os
@@ -7,9 +8,17 @@ import os
 if not os.path.exists("./logs/"):
     os.mkdir("./logs/")
 
+
+def rotating_handler(filename: str) -> RotatingFileHandler:
+    # Users can trigger log lines at will, so cap what the logs can grow to.
+    return RotatingFileHandler(
+        filename=filename, mode="a", maxBytes=2_000_000, backupCount=3
+    )
+
+
 command_log = logging.getLogger("command_log")
 command_log.setLevel(logging.INFO)
-command_log_handler = logging.FileHandler(filename="./logs/commands.log", mode="a")
+command_log_handler = rotating_handler("./logs/commands.log")
 # command_log_handler.setLevel(logging.INFO)
 command_log_handler.setFormatter(
     logging.Formatter(
@@ -21,7 +30,7 @@ command_log.addHandler(command_log_handler)
 # Log custom errors!
 error_log = logging.getLogger("error_log")
 error_log.setLevel(logging.WARNING)
-error_log_handler = logging.FileHandler(filename="./logs/errors.log", mode="a")
+error_log_handler = rotating_handler("./logs/errors.log")
 error_log_handler.setFormatter(
     logging.Formatter(
         "%(asctime)s : %(levelname)s : %(message)s", datefmt="%d/%m/%Y, %H:%M:%S"
@@ -31,7 +40,7 @@ error_log.addHandler(error_log_handler)
 
 joinleave_log = logging.getLogger("joinleave_log")
 joinleave_log.setLevel(logging.WARNING)
-joinleave_log_handler = logging.FileHandler(filename="./logs/joinleave.log", mode="a")
+joinleave_log_handler = rotating_handler("./logs/joinleave.log")
 joinleave_log_handler.setFormatter(
     logging.Formatter(
         "%(asctime)s : %(levelname)s : %(message)s", datefmt="%d/%m/%Y, %H:%M:%S"

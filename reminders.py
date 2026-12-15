@@ -45,6 +45,10 @@ class Reminders(commands.Cog):
     async def notify(self, p: aiosqlite.Row):
         user = self.bot.get_user(p["userID"])
         try:
+            if user is None:
+                # Not in any of the bot's servers anymore. Without this the reminder
+                # would stay 'Future' and be retried every second.
+                user = await self.bot.fetch_user(p["userID"])
             await user.send(
                 content=f"{p['reminder']}.\n\nYou set a reminder on the <t:{p['queryMade']}>. "
                 f"Link to original query: {p['postUrl']}",

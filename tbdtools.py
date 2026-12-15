@@ -4,7 +4,14 @@ import discord
 from discord.ext import commands, tasks
 import timeywimey
 import botlog as bl
-from config import IDGI, TBD_GUILD, CW_CHANNEL, THREAD_WATCH_CHANNEL, BLINDED_ROLE
+from config import (
+    IDGI,
+    DENIED,
+    TBD_GUILD,
+    CW_CHANNEL,
+    THREAD_WATCH_CHANNEL,
+    BLINDED_ROLE,
+)
 
 
 def is_tbd_member():
@@ -24,11 +31,15 @@ class TBDTools(commands.Cog):
         self.db = db
         assert self.bot.get_guild(TBD_GUILD) is not None
         if self.bot.get_cog("Part") is None:
-            raise "Part is not loaded. !cwbanme won't work"
+            raise RuntimeError("Part is not loaded. !cwbanme won't work")
         self.roles_loop.start()
 
     @commands.Cog.listener()
     async def on_thread_create(self, thread: discord.Thread):
+        # The bot gets to see private threads too. Leave those alone, joining and announcing
+        # them would tell everyone that they exist.
+        if thread.is_private():
+            return
         # Ensures the bot auto-joins every new thread.
         try:
             await thread.fetch_member(self.bot.user.id)
@@ -69,6 +80,22 @@ class TBDTools(commands.Cog):
             await ctx.message.add_reaction(IDGI)
             return
 
+        if blinded_role in member.roles:
+            # Only continue if the role came from an earlier !blindme. If somebody else
+            # (eg. a moderator) gave it to them then the timer must not take it away.
+            pending = await self.db.execute(
+                """
+                SELECT 1 FROM remove_role
+                WHERE UserID = (?)
+                AND RoleID = (?)
+                AND Error IS NULL;
+                """,
+                (ctx.author.id, blinded_role.id),
+            )
+            if await pending.fetchone() is None:
+                await ctx.message.add_reaction(DENIED)
+                return
+
         await member.add_roles(blinded_role, reason="!blindme command.")
         await self.db.execute(
             """
@@ -90,7 +117,7 @@ class TBDTools(commands.Cog):
 
         cog = self.bot.get_cog("Part")
         if cog is None:
-            bl.error_log("The !part cog is not loaded, but the TBDTools cog is.")
+            bl.error_log.error("The !part cog is not loaded, but the TBDTools cog is.")
             await ctx.reply("Error: The !part cog is not loaded.")
             return
 
@@ -99,17 +126,8 @@ class TBDTools(commands.Cog):
 
         member = guild.get_member(ctx.author.id)
 
-        await channel.set_permissions(member, read_messages=False)
-
-        cur = await self.db.cursor()
-        await cur.execute(
-            """
-            INSERT INTO part(UserID, GuildID, ChannelID, Due, Error)
-            VALUES (?, ?, ?, ?, ?);
-            """,
-            (ctx.author.id, guild.id, channel.id, due, None),
-        )
-        await self.db.commit()
+        if not await cog.leave(member, channel, due):
+            await ctx.message.add_reaction(DENIED)
 
     @tasks.loop(seconds=1)
     async def roles_loop(self):

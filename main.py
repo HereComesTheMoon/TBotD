@@ -48,14 +48,24 @@ class CustomBot(commands.Bot):
             self.db_connection = None
 
 
+MAX_HOTWORDS_PER_USER = 25
+MIN_HOTWORD_LENGTH = 3
+MAX_HOTWORD_LENGTH = 50
+
 # Intents
 intents = discord.Intents.all()
+intents.presences = False  # Not used anywhere
 # Status
 activity = discord.Activity(
     type=discord.ActivityType.listening, name="Poasting! Type '!help' for commands."
 )
 TBotD = CustomBot(
-    command_prefix="!", activity=activity, intents=intents, status=discord.Status.online
+    command_prefix="!",
+    activity=activity,
+    intents=intents,
+    status=discord.Status.online,
+    # Several commands echo user input. Never let that ping @everyone or a role.
+    allowed_mentions=discord.AllowedMentions(everyone=False, roles=False),
 )
 
 
@@ -63,6 +73,10 @@ TBotD = CustomBot(
 async def on_ready():
     print("Ready!")
     print(time.strftime("%b %d %Y %H:%M:%S", time.localtime()))
+
+    # on_ready fires again after some reconnects. Everything below is one-time setup.
+    if TBotD.db_connection is not None:
+        return
 
     try:
         db.initialise_database(DB_LOCATION)
@@ -122,12 +136,14 @@ async def grok(message):
     elif 60 <= rng < 80:
         answer = await fetch_random_verse()
     else:
-        answer = random.choice([
-            "meditate upon it and become wiser",
-            "hmmmmm yeah nah, mhmmm maybe, idk",
-            "😏",
-            "As a large language model I can't help you with this request.",
-        ])
+        answer = random.choice(
+            [
+                "meditate upon it and become wiser",
+                "hmmmmm yeah nah, mhmmm maybe, idk",
+                "😏",
+                "As a large language model I can't help you with this request.",
+            ]
+        )
     await message.reply(answer)
 
 
@@ -136,11 +152,16 @@ async def on_message(message):
     await TBotD.process_commands(message)
     if message.author.bot:
         return
-    if "grok is this true" in message.content.lower() or "gork is this true" in message.content.lower():
+    if (
+        "grok is this true" in message.content.lower()
+        or "gork is this true" in message.content.lower()
+    ):
         await grok(message)
     if message.guild is None:
         return
     connection = TBotD.db_connection
+    if connection is None:
+        return
     cursor = await connection.execute("SELECT UserID, Hotword FROM hotwords")
     rows = await cursor.fetchall()
     user_hotwords = {}
@@ -164,16 +185,28 @@ async def on_message(message):
                 found.append(hotword)
         if not found:
             continue
-        answer = (
-            f"Hotword detected in message: {message.content}\nLink: {message.jump_url}"
-        )
-        await user.send(answer)
+        # Trimmed, since Discord rejects messages longer than 2000 characters.
+        answer = f"Hotword detected in message: {message.content[:1500]}\nLink: {message.jump_url}"
+        try:
+            await user.send(answer)
+        except discord.DiscordException as e:
+            # eg. this user has DMs closed. The others still want their notifications.
+            bl.error_log.warning(f"Unable to send hotword DM to {user_id}: {e!r}")
 
 
 @TBotD.command()
 async def addhotword(ctx, *, hotword: str):
     """Add a hotword to be notified about."""
     bl.log(addhotword, ctx)
+    if not MIN_HOTWORD_LENGTH <= len(hotword) <= MAX_HOTWORD_LENGTH:
+        await ctx.send(
+            f"A hotword needs to be between {MIN_HOTWORD_LENGTH} and {MAX_HOTWORD_LENGTH} characters long."
+        )
+        return
+    hotwords = await db.get_hotwords(TBotD.db_connection, ctx.author.id)
+    if MAX_HOTWORDS_PER_USER <= len(hotwords):
+        await ctx.send(f"You can't have more than {MAX_HOTWORDS_PER_USER} hotwords.")
+        return
     await db.add_hotword(TBotD.db_connection, ctx.author.id, hotword)
     await ctx.send(f"Added hotword: {hotword}")
 
@@ -208,6 +241,9 @@ async def roll(ctx, *, dice: str = "1d2"):
         return
     dice = temp.group()
     k, n = map(int, dice.split("d"))
+    if n < 1:
+        await ctx.message.add_reaction(IDGI)
+        return
     rolls = [random.randint(1, n) for i in range(k)]
     output = f"{ctx.author.name} rolls {k}d{n}: " + ", ".join(map(str, rolls))
     if k > 1:
@@ -260,6 +296,12 @@ async def portal(ctx: commands.Context, *, arg: str = ""):
     channel = ctx.guild.get_channel_or_thread(ctx.message.raw_channel_mentions[0])
     if not isinstance(channel, discord.TextChannel):
         await ctx.message.add_reaction(IDGI)
+        return
+
+    # The portal is posted by the bot, so check that the user could have posted there.
+    permissions = channel.permissions_for(ctx.author)
+    if not (permissions.read_messages and permissions.send_messages):
+        await ctx.message.add_reaction(DENIED)
         return
 
     what = arg.split(maxsplit=1)
@@ -348,14 +390,17 @@ async def when(ctx: commands.Context, *, post: str = ""):
 @TBotD.event
 async def on_command_error(ctx: commands.Context, error: commands.CommandError):
     # Handle common errors using match case
-    match type(error):
+    match error:
+        case commands.CommandNotFound():
+            # Any message starting with '!' ends up here. Not worth logging.
+            await ctx.message.add_reaction(DENIED)
         case commands.MissingRequiredArgument():
             await ctx.message.add_reaction(IDGI)
         case commands.BadArgument():
             await ctx.message.add_reaction(IDGI)
-        case commands.CommandOnCooldown(cooldown):
+        case commands.CommandOnCooldown():
             await ctx.send(
-                f"You're using this command too fast. Try again in {cooldown.retry_after:.2f} seconds."
+                f"You're using this command too fast. Try again in {error.retry_after:.2f} seconds."
             )
         case commands.MissingPermissions():
             await ctx.message.add_reaction(DENIED)
@@ -367,8 +412,9 @@ async def on_command_error(ctx: commands.Context, error: commands.CommandError):
             await ctx.reply(
                 "Sorry, this command can only be used on a server, not in DMs."
             )
-        case commands.BotMissingPermissions(perms):
-            await ctx.reply(f"Bot lacks permissions, namely: {perms}")
+        case commands.CheckFailure():
+            # eg. is_tbd_member() failed
+            await ctx.message.add_reaction(DENIED)
         case _:
             # For all other exceptions, log the error
             bl.error_log.exception(
@@ -387,10 +433,13 @@ async def fetch_random_verse() -> str:
             book = data.get("book", "Unknown Book")
             chapter = data.get("chapter", 0)
             verse = data.get("verse", 0)
-            text = data.get("text", "The industrial revolution and its consequences have been a disaster for the human race.").strip()
-            answer = f"({book} {chapter}:{verse}) \"{text}\""
+            text = data.get(
+                "text",
+                "The industrial revolution and its consequences have been a disaster for the human race.",
+            ).strip()
+            answer = f'({book} {chapter}:{verse}) "{text}"'
         except httpx.HTTPError as exc:
-            bl.error_log(exc)
+            bl.error_log.exception(exc)
     return answer
 
 

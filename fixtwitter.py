@@ -50,8 +50,11 @@ class FixTwitter(commands.Cog):
             300
         )  # five minutes during which deletion of msg results in deletion of response
         self.user_post_to_fixed.pop(msg.id, None)
-        await fixed.remove_reaction(DELETE, msg.guild.get_member(self.bot.user.id))
         self.fixed_to_user_post.pop(fixed.id, None)
+        try:
+            await fixed.remove_reaction(DELETE, self.bot.user)
+        except discord.HTTPException:
+            pass  # eg. the fixed post was deleted in the meantime
 
     @commands.Cog.listener()
     async def on_message_delete(self, msg: discord.Message):
