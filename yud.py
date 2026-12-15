@@ -6,11 +6,14 @@ from io import BytesIO
 import botlog as bl
 from PIL import Image
 import datetime as dt
-from zoneinfo import ZoneInfo
 from config import CATPOUT, CATSCREAM, LOAD_YUD
 from tabulate import tabulate
 import random
 import asyncio
+
+# Fixed UTC-5. Not ZoneInfo("EST"): newer timezone databases no longer ship that legacy
+# name, so it fails depending on the base image.
+EST = dt.timezone(dt.timedelta(hours=-5), "EST")
 
 
 class Yud(commands.Cog):
@@ -35,7 +38,7 @@ class Yud(commands.Cog):
         if 40 < rng:
             return
 
-        today = dt.datetime.now().astimezone(ZoneInfo("EST")).date()
+        today = dt.datetime.now().astimezone(EST).date()
         if (
             "yud" in msg.content.lower()
             or (today.month == 4 and today.day == 1)
@@ -200,7 +203,7 @@ class Yud(commands.Cog):
 
     async def queue_yudminder(self, userID: int):
         d = dt.timedelta(days=7 / 3)
-        today = dt.datetime.now().astimezone(ZoneInfo("EST")).date()
+        today = dt.datetime.now().astimezone(EST).date()
         if today.month == 4 and today.day == 1:
             d = dt.timedelta(minutes=7)
         # Mean lognorm(mu, sigma) = exp(mu + (sigma**2)/2)
