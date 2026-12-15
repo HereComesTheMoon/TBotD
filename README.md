@@ -6,6 +6,7 @@ A relatively simple Discord bot written using Discord.py.
 - Allows users to set themselves reminders
 - Fixing Twitter links
 - Notifying when a new thread is created
+- Remembering every name the server ever had: `!tbd` invents new ones, `!onthisday` and `!names` look back
 - Various minor tasks, some for the purpose of moderation, some recreational
 
 ## Deployment

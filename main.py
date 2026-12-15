@@ -16,6 +16,7 @@ import reminders
 import timeywimey
 import yud
 import tbdtools
+import titles
 import db
 from config import (
     BLUE_PORTAL,
@@ -31,6 +32,7 @@ from config import (
     LOAD_REMINDERS,
     LOAD_YUD,
     LOAD_TBDTOOLS,
+    LOAD_TITLES,
     ORANGE_PORTAL,
 )
 
@@ -120,6 +122,9 @@ async def on_ready():
     # Posts Yud
     if LOAD_YUD:
         await TBotD.add_cog(yud.Yud(TBotD, connection))
+    # !tbd, !onthisday, !names: looks back at the names the server had
+    if LOAD_TITLES:
+        await TBotD.add_cog(titles.Titles(TBotD, connection))
 
     # Tools for a single specific guild (ie. tbd)
     if LOAD_TBDTOOLS:

@@ -17,6 +17,7 @@ LOAD_YUD = config.getboolean("cogs", "yud", fallback=False)
 LOAD_PART = config.getboolean("cogs", "part", fallback=False)
 LOAD_OWNERTOOLS = config.getboolean("cogs", "ownertools", fallback=True)
 LOAD_TBDTOOLS = config.getboolean("cogs", "tbdtools", fallback=False)
+LOAD_TITLES = config.getboolean("cogs", "titles", fallback=False)
 
 # TBD-specific
 TBD_GUILD = int(config["tbd"]["TBD_GUILD"])
