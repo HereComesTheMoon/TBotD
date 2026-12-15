@@ -1,0 +1,26 @@
+services:
+  tbotd:
+    build: .
+    image: tbotd
+    restart: unless-stopped
+    # discord.py shuts down cleanly on Ctrl-C; as PID 1 it would ignore SIGTERM.
+    stop_signal: SIGINT
+    volumes:
+      - ./config.ini:/tbotd/config.ini:ro
+      - tbotd-db:/tbotd/db
+      - tbotd-logs:/tbotd/logs
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  tbotd-db:
+    external: true
+  tbotd-logs:
+    name: tbotd-logs
