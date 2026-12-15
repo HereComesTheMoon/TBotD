@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # docker volume create tbotd-db
 
 docker run -v tbotd-db:/db --name helper busybox

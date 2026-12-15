@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 docker volume create tbotd-db
 
 # This overwrites the database
