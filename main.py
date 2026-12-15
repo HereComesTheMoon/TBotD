@@ -40,6 +40,13 @@ class CustomBot(commands.Bot):
         super().__init__(*args, **kwargs)
         self.db_connection = None
 
+    async def close(self):
+        await super().close()
+        # The aiosqlite worker thread keeps the process alive until it is closed.
+        if self.db_connection is not None:
+            await self.db_connection.close()
+            self.db_connection = None
+
 
 # Intents
 intents = discord.Intents.all()
