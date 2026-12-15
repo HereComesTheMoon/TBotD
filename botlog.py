@@ -4,7 +4,6 @@ from discord.ext import commands
 import timeywimey
 import os
 
-
 if not os.path.exists("./logs/"):
     os.mkdir("./logs/")
 

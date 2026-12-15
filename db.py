@@ -77,15 +77,12 @@ def initialise_database(location: str):
         print("Database doesn't exist yet! This is weird and should be investigated.")
 
     with sqlite3.connect(location) as con:
-        con.execute(
-            """
+        con.execute("""
             CREATE TABLE 
             IF NOT EXISTS 
             memories (userID INTEGER, postID INTEGER, postUrl TEXT, reminder TEXT, queryMade INT, queryDue INT, status TEXT);
-            """
-        )
-        con.execute(
-            """
+            """)
+        con.execute("""
             CREATE TABLE
             IF NOT EXISTS
             remove_role (
@@ -94,10 +91,8 @@ def initialise_database(location: str):
                 RoleID  INT NOT NULL,
                 Due     INT NOT NULL,
                 Error TEXT
-            );"""
-        )
-        con.execute(
-            """
+            );""")
+        con.execute("""
             CREATE TABLE 
             IF NOT EXISTS 
             emojis_default (
@@ -106,10 +101,8 @@ def initialise_database(location: str):
                 Uses    INT  NOT NULL,
                 UNIQUE (GuildID, Name)
             );
-            """
-        )
-        con.execute(
-            """
+            """)
+        con.execute("""
             CREATE TABLE 
             IF NOT EXISTS 
             emojis_custom (
@@ -120,19 +113,15 @@ def initialise_database(location: str):
                 Uses     INT  NOT NULL,
                 UNIQUE (GuildID, EmojiID)
             );
-            """
-        )
-        con.execute(
-            """
+            """)
+        con.execute("""
             CREATE TABLE 
             IF NOT EXISTS 
             suggestions (
                 Suggestion TEXT NOT NULL
             );
-            """
-        )
-        con.execute(
-            """
+            """)
+        con.execute("""
             CREATE TABLE 
             IF NOT EXISTS 
             used_titles (
@@ -140,24 +129,18 @@ def initialise_database(location: str):
                 Date    INT  NOT NULL,
                 Title   TEXT NOT NULL
             );
-            """
-        )
-        con.execute(
-            """
+            """)
+        con.execute("""
             CREATE TABLE
             IF NOT EXISTS
             yuds (date INT, userID INT, postID INT, width INT, height INT, quality INT)
-            """
-        )
-        con.execute(
-            """
+            """)
+        con.execute("""
             CREATE TABLE 
             IF NOT EXISTS 
             yudminders (userID INT, due INT);
-            """
-        )
-        con.execute(
-            """
+            """)
+        con.execute("""
             CREATE TABLE 
             IF NOT EXISTS 
             part (
@@ -167,18 +150,15 @@ def initialise_database(location: str):
                 Due       INT  NOT NULL,
                 Error     TEXT
             );
-            """
-        )
-        con.execute(
-            """
+            """)
+        con.execute("""
             CREATE TABLE 
             IF NOT EXISTS 
             hotwords (
                 UserID    INT  NOT NULL,
                 Hotword   TEXT NOT NULL
             );
-            """
-        )
+            """)
 
 
 async def add_hotword(con: aiosqlite.Connection, user_id: int, hotword: str):

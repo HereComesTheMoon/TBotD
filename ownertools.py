@@ -170,13 +170,11 @@ class OwnerTools(commands.Cog, name="Tools"):
 
         cur = await self.db.cursor()
         known = {emoji.id for emoji in ctx.guild.emojis}
-        await cur.execute(
-            """
+        await cur.execute("""
             SELECT * FROM emojis_custom 
             ORDER BY RANDOM() 
             LIMIT 20;
-            """
-        )
+            """)
         result = [row for row in await cur.fetchall() if row["EmojiID"] in known]
         for row in result[:3]:
             data.append(
@@ -234,12 +232,10 @@ class OwnerTools(commands.Cog, name="Tools"):
     async def dbs(self, ctx: commands.Context):
         bl.log(self.dbs, ctx)
         cur = await self.db.cursor()
-        await cur.execute(
-            """
+        await cur.execute("""
             SELECT name, sql from sqlite_master
             WHERE type = 'table'
-            """
-        )
+            """)
         results = []
         for row in await cur.fetchall():
             name = row["name"]
@@ -263,13 +259,11 @@ class OwnerTools(commands.Cog, name="Tools"):
         # TODO: This is horrible, and prone to wrecking your stuff if you accidentally SQL inject yourself. Change!
         bl.log(self.printdb, ctx)
         cur = await self.db.cursor()
-        await cur.execute(
-            """
+        await cur.execute("""
             SELECT name FROM sqlite_master
             WHERE type ='table'
             AND name NOT LIKE 'sqlite_%';
-            """
-        )
+            """)
         table_names = [tuple(x)[0] for x in await cur.fetchall()]
         if post not in table_names:
             await ctx.message.add_reaction(IDGI)

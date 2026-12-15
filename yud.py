@@ -92,16 +92,14 @@ class Yud(commands.Cog):
     @commands.is_owner()
     async def show_yudminders(self, ctx: commands.Context, *, post: str = ""):
         cur = await self.db.cursor()
-        await cur.execute(
-            """
+        await cur.execute("""
             SELECT
             userID,
             MIN(due) AS next_yud,
             MAX(due) AS last_yud,
             COUNT(due) AS num_yuds
             FROM yudminders
-            GROUP BY userID;"""
-        )
+            GROUP BY userID;""")
 
         res = [
             (

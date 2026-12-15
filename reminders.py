@@ -150,8 +150,7 @@ class Reminders(commands.Cog):
         await cur.execute(
             """
             SELECT oid, * 
-            FROM memories """
-            + query,
+            FROM memories """ + query,
             params,
         )
         return await cur.fetchall()

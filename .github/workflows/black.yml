@@ -8,3 +8,6 @@ jobs:
     steps:
       - uses: actions/checkout@v3
       - uses: psf/black@stable
+        with:
+          # The style changes with every yearly release. Bump this together with a reformat.
+          version: "~= 26.0"
