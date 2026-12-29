@@ -39,13 +39,9 @@ DENIED = config["misc"]["DENIED"]
 # Delete a post the bot made
 DELETE = config["misc"]["DELETE"]
 
-# 'fun':
-FLUSHED = config["misc"]["FLUSHED"]
-WAVE = config["misc"]["WAVE"]
-CONFOUNDED = config["misc"]["CONFOUNDED"]
-WOOZY = config["misc"]["WOOZY"]
-CATHEARTS = config["misc"]["CATHEARTS"]
+# Reactions with specific meanings remain independent of random choices.
 CATPOUT = config["misc"]["CATPOUT"]
-RAT = config["misc"]["RAT"]
-PLEADING = config["misc"]["PLEADING"]
+CASUAL_EMOJIS = tuple(config["emojis.casual"].values())
+if not CASUAL_EMOJIS:
+    raise ValueError("Add at least one reaction to [emojis.casual] in symbols.ini")
 CATSCREAM = config["misc"]["CATSCREAM"]
