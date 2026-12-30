@@ -10,14 +10,7 @@ from config import (
     IDGI,
     DB_LOCATION,
     BACKUPS_LOCATION,
-    FLUSHED,
-    WAVE,
-    CONFOUNDED,
-    WOOZY,
-    CATHEARTS,
-    CATPOUT,
-    RAT,
-    PLEADING,
+    CASUAL_EMOJIS,
 )
 from random import choice
 
@@ -40,20 +33,7 @@ class OwnerTools(commands.Cog, name="Tools"):
             return
         assert self.bot.user is not None
         if self.bot.user.mentioned_in(msg):
-            await msg.add_reaction(
-                choice(
-                    [
-                        FLUSHED,
-                        WAVE,
-                        CONFOUNDED,
-                        WOOZY,
-                        CATHEARTS,
-                        CATPOUT,
-                        RAT,
-                        PLEADING,
-                    ]
-                )
-            )
+            await msg.add_reaction(choice(CASUAL_EMOJIS))
 
     @commands.command(hidden=True)
     @commands.is_owner()
